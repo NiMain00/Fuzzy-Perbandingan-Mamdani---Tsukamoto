@@ -9,7 +9,75 @@ type InputKey = "umur" | "screenTime" | "waktuTidur" | "tingkatStres";
 type FormValues = Record<InputKey, string>;
 type NumericInputs = Record<InputKey, number>;
 
+type LinguisticSelection = Record<InputKey, string>;
+
+const linguisticOptions: Record<InputKey, Array<{ value: string; label: string; rep: number }>> = {
+  umur: [
+    { value: "muda", label: "Muda", rep: 22 },
+    { value: "dewasa", label: "Dewasa", rep: 32.5 },
+    { value: "tua", label: "Tua", rep: 55 },
+  ],
+  screenTime: [
+    { value: "rendah", label: "Rendah", rep: 2.5 },
+    { value: "sedang", label: "Sedang", rep: 4.8 },
+    { value: "tinggi", label: "Tinggi", rep: 8 },
+  ],
+  waktuTidur: [
+    { value: "kurang", label: "Kurang", rep: 4.5 },
+    { value: "normal", label: "Normal", rep: 6.5 },
+    { value: "berlebih", label: "Berlebih", rep: 8.3 },
+  ],
+  tingkatStres: [
+    { value: "rendah", label: "Rendah", rep: 2 },
+    { value: "sedang", label: "Sedang", rep: 5 },
+    { value: "tinggi", label: "Tinggi", rep: 8 },
+  ],
+};
+
+const getDominantKeyForInput = (key: InputKey, numeric: number): string => {
+  if (key === "umur") {
+    const dMuda = muMuda(numeric);
+    const dDewasa = muDewasa(numeric);
+    const dTua = muTua(numeric);
+    const max = Math.max(dMuda, dDewasa, dTua);
+    if (max === dMuda) return "muda";
+    if (max === dDewasa) return "dewasa";
+    return "tua";
+  }
+
+  if (key === "screenTime") {
+    const rendah = muRendah(numeric);
+    const sedang = muSedangScreen(numeric);
+    const tinggi = muTinggi(numeric);
+    const max = Math.max(rendah, sedang, tinggi);
+    if (max === rendah) return "rendah";
+    if (max === sedang) return "sedang";
+    return "tinggi";
+  }
+
+  if (key === "waktuTidur") {
+    const kurang = muKurangTidur(numeric);
+    const normal = muNormalTidur(numeric);
+    const berlebih = muBerlebihTidur(numeric);
+    const max = Math.max(kurang, normal, berlebih);
+    if (max === kurang) return "kurang";
+    if (max === normal) return "normal";
+    return "berlebih";
+  }
+
+  // tingkatStres
+  const rendah = muStresRendah(numeric);
+  const sedang = muStresSedang(numeric);
+  const tinggi = muStresTinggi(numeric);
+  const max = Math.max(rendah, sedang, tinggi);
+  if (max === rendah) return "rendah";
+  if (max === sedang) return "sedang";
+  return "tinggi";
+};
+
+
 type Rule = {
+
   name: string;
   antecedents: Array<{ key: InputKey; label: string }>;
   consequent: "buruk" | "cukup" | "baik";
@@ -2008,53 +2076,44 @@ const formatDominanLabel = (display: string, min: number, max: number) =>
   `${display} (${min}-${max})`;
 
 const getUmurLinguistikDominan = (umurValue: number) => {
-  const labels: Array<{ label: string; min: number; max: number; mu: number }> = [
-    { label: "Kategori Muda", min: 15, max: 25, mu: muMuda(umurValue) },
-    { label: "Kategori Dewasa", min: 20, max: 45, mu: muDewasa(umurValue) },
-    { label: "Kategori Tua", min: 40, max: 65, mu: muTua(umurValue) },
+  const labels = [
+    { label: "Muda (< 25)", mu: muMuda(umurValue) },
+    { label: "Dewasa (20-45)", mu: muDewasa(umurValue) },
+    { label: "Tua (> 40)", mu: muTua(umurValue) },
   ];
-
   labels.sort((a, b) => b.mu - a.mu);
-  const best = labels[0];
-  return formatDominanLabel(best.label, best.min, best.max);
+  return `Kategori ${labels[0].label}`;
 };
 
 const getScreenTimeLinguistikDominan = (value: number) => {
-  const labels: Array<{ label: string; min: number; max: number; mu: number }> = [
-    { label: "Kategori Rendah", min: 0, max: 3, mu: muRendah(value) },
-    { label: "Kategori Sedang", min: 2, max: 6, mu: muSedangScreen(value) },
-    { label: "Kategori Tinggi", min: 5, max: 10, mu: muTinggi(value) },
+  const labels = [
+    { label: "Rendah (< 3)", mu: muRendah(value) },
+    { label: "Sedang (2-6)", mu: muSedangScreen(value) },
+    { label: "Tinggi (> 5)", mu: muTinggi(value) },
   ];
-
   labels.sort((a, b) => b.mu - a.mu);
-  const best = labels[0];
-  return formatDominanLabel(best.label, best.min, best.max);
+  return `Kategori ${labels[0].label}`;
 };
 
 const getWaktuTidurLinguistikDominan = (value: number) => {
-  const labels: Array<{ label: string; min: number; max: number; mu: number }> = [
-    { label: "Kategori Kurang", min: 3, max: 6, mu: muKurangTidur(value) },
-    { label: "Kategori Normal", min: 5, max: 8, mu: muNormalTidur(value) },
-    { label: "Kategori Berlebih", min: 7, max: 9, mu: muBerlebihTidur(value) },
+  const labels = [
+    { label: "Kurang (< 6)", mu: muKurangTidur(value) },
+    { label: "Normal (5-8)", mu: muNormalTidur(value) },
+    { label: "Berlebih (> 7)", mu: muBerlebihTidur(value) },
   ];
-
   labels.sort((a, b) => b.mu - a.mu);
-  const best = labels[0];
-  return formatDominanLabel(best.label, best.min, best.max);
+  return `Kategori ${labels[0].label}`;
 };
 
 const getTingkatStresLinguistikDominan = (value: number) => {
-  const labels: Array<{ label: string; min: number; max: number; mu: number }> = [
-    { label: "Kategori Rendah", min: 1, max: 3, mu: muStresRendah(value) },
-    { label: "Kategori Sedang", min: 3, max: 7, mu: muStresSedang(value) },
-    { label: "Kategori Tinggi", min: 6, max: 10, mu: muStresTinggi(value) },
+  const labels = [
+    { label: "Rendah (< 3)", mu: muStresRendah(value) },
+    { label: "Sedang (3-7)", mu: muStresSedang(value) },
+    { label: "Tinggi (> 6)", mu: muStresTinggi(value) },
   ];
-
   labels.sort((a, b) => b.mu - a.mu);
-  const best = labels[0];
-  return formatDominanLabel(best.label, best.min, best.max);
+  return `Kategori ${labels[0].label}`;
 };
-
 
 type LabelKey = InputKey | "kualitasTidur";
 
@@ -2327,10 +2386,24 @@ const calculateTsukamoto = (inputs: NumericInputs): CalculationResult => {
 const calculateFuzzy = (method: Method, inputs: NumericInputs) =>
   method === "mamdani" ? calculateMamdani(inputs) : calculateTsukamoto(inputs);
 
+const linguisticRepresentativeValue = (key: InputKey, linguistic: string) => {
+  const opt = linguisticOptions[key].find((o) => o.value === linguistic);
+  return opt?.rep ?? 0;
+};
+
 export default function App() {
   const [method, setMethod] = useState<Method>("mamdani");
+
   const [formValues, setFormValues] = useState<FormValues>(initialForm);
   const [error, setError] = useState("");
+
+  const [linguisticValues, setLinguisticValues] = useState<LinguisticSelection>({
+    umur: "muda",
+    screenTime: "sedang",
+    waktuTidur: "normal",
+    tingkatStres: "sedang",
+  });
+
   const [result, setResult] = useState<CalculationResult | null>(
     calculateFuzzy("mamdani", {
       umur: 24,
@@ -2339,6 +2412,7 @@ export default function App() {
       tingkatStres: 4,
     }),
   );
+
 
   const currentRuleSet = method === "mamdani" ? mamdaniRules : tsukamotoRules;
 
@@ -2415,10 +2489,6 @@ console.log(result?.score);
                 </div>
               </div>
 
-              <div className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-600">
-                <p className="font-semibold text-slate-900">Output real number</p>
-                <p>Skala hasil: 0 - 100</p>
-              </div>
             </div>
 
             <form onSubmit={handleSubmit} className="space-y-1">
@@ -2482,61 +2552,118 @@ console.log(result?.score);
                 </div>
 
                 <div className="grid gap-4 md:grid-cols-2">
-                  {fieldMeta.map((field) => (
-                    <label
-                      key={field.key}
-                      className="rounded-2xl border border-slate-200 bg-slate-50/80 p-4"
-                    >
-                      <div className="mb-2 flex items-center justify-between gap-3">
-                        <span className="text-sm font-semibold text-slate-900">{field.label}</span>
-                        <span className="text-xs text-slate-400">
-                          {field.min} - {field.max}
-                        </span>
-                      </div>
-                      <input
-                        type="number"
-                        min={field.min}
-                        max={field.max}
-                        step={field.step}
-                        value={formValues[field.key]}
-                        onChange={(event) =>
-                          setFormValues((prev) => ({
-                            ...prev,
-                            [field.key]: event.target.value,
-                          }))
-                        }
-                        className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-slate-900 outline-none transition focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100"
-                      />
-                      <p className="mt-2 text-xs text-slate-500">
-                        {(() => {
-                          const raw = String(formValues[field.key]);
-                          const parsed = Number(raw.replace(",", "."));
+                  {fieldMeta.map((field) => {
+                    const key = field.key;
+                    const linguisticValue = linguisticValues[key];
 
-                          if (Number.isNaN(parsed)) return field.helper;
+                    return (
+                      <label
+                        key={field.key}
+                        className="rounded-2xl border border-slate-200 bg-slate-50/80 p-4"
+                      >
+                        <div className="mb-2 flex items-center justify-between gap-3">
+                          <span className="text-sm font-semibold text-slate-900">{field.label}</span>
+                          <span className="text-xs text-slate-400">
+                            {field.min} - {field.max}
+                          </span>
+                        </div>
 
-                          let hasil = "";
+                        <div className="mb-3">
+                          
 
-                          if (field.key === "umur") hasil = getUmurLinguistikDominan(parsed);
-                          else if (field.key === "screenTime") hasil = getScreenTimeLinguistikDominan(parsed);
-                          else if (field.key === "waktuTidur") hasil = getWaktuTidurLinguistikDominan(parsed);
-                          else if (field.key === "tingkatStres") hasil = getTingkatStresLinguistikDominan(parsed);
-                          else hasil = field.helper;
+                          <select
+                            value={linguisticValue}
+                            onChange={(e) => {
+                              const nextLinguistic = e.target.value;
+                              const rep = linguisticRepresentativeValue(key, nextLinguistic);
 
-                          const kategori = hasil.replace("Kategori ", "");
+                              setLinguisticValues((prev) => ({
+                                ...prev,
+                                [key]: nextLinguistic,
+                              }));
 
-                          return (
-                            <>
-                              Kategori <strong>{kategori}</strong>
-                            </>
-                          );
-                        })()}
-                      </p>
-                    </label>
-                  ))}
+                              setFormValues((prev) => ({
+                                ...prev,
+                                [key]: String(rep),
+                              }));
+                            }}
+                            className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-slate-900 outline-none transition focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100"
+                          >
+                            {linguisticOptions[key].map((opt) => (
+                              <option key={opt.value} value={opt.value}>
+                                {opt.label}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+
+                        <input
+                          type="number"
+                          min={field.min}
+                          max={field.max}
+                          step={field.step}
+                          value={formValues[key]}
+                          onChange={(event) => {
+                            const raw = event.target.value;
+                            const parsed = Number(raw.replace(",", "."));
+                            setFormValues((prev) => ({
+                              ...prev,
+                              [key]: raw,
+                            }));
+
+                            if (!Number.isNaN(parsed)) {
+                              const nextDominant = getDominantKeyForInput(key, parsed);
+                              setLinguisticValues((prev) => ({
+                                ...prev,
+                                [key]: nextDominant,
+                              }));
+                            }
+                          }}
+                          className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-slate-900 outline-none transition focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100"
+                        />
+
+                        <p className="mt-2 text-xs text-slate-500">
+  {(() => {
+    const raw = String(formValues[key]);
+    const parsed = Number(raw.replace(",", "."));
+
+    if (Number.isNaN(parsed)) return field.helper;
+
+    let hasil = "";
+
+    if (key === "umur") hasil = getUmurLinguistikDominan(parsed);
+    else if (key === "screenTime") hasil = getScreenTimeLinguistikDominan(parsed);
+    else if (key === "waktuTidur") hasil = getWaktuTidurLinguistikDominan(parsed);
+    else if (key === "tingkatStres") hasil = getTingkatStresLinguistikDominan(parsed);
+    else hasil = field.helper;
+
+    // Bersihkan kata "Kategori " dari string hasil
+    const kategori = hasil.replace("Kategori ", "").trim();
+
+    // Buat variabel baru untuk mengatur tampilan teksnya
+    let displayKategori = kategori;
+
+    // Cek apakah kategori bernilai 'Bawah' atau 'Atas' (case-insensitive)
+    if (kategori.toLowerCase() === "bawah") {
+      displayKategori = "<";
+    } else if (kategori.toLowerCase() === "atas") {
+      displayKategori = ">";
+    }
+
+    return (
+      <>
+        Kategori <strong>{displayKategori}</strong>
+      </>
+    );
+  })()}
+</p>
+                      </label>
+                    );
+                  })}
                 </div>
               </div>
 
-              <div className="flex flex-col gap-0 sm:flex-row sm:items-center sm:justify-between">
+              <div className=" flex-col gap-0 sm:flex-row sm:items-center ">
                 <div>
                   {error ? (
                     <p className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
@@ -2548,124 +2675,7 @@ console.log(result?.score);
                     </p>
                   )}
                 </div>
-                <div className="mt-4 rounded-3xl border border-slate-200 bg-slate-50 p-5">
-  
-  {/* HEADER */}
-  <div className="mb-0">
-    <h3 className="text-lg font-bold text-slate-900">
-      Profil Developer
-    </h3>
-  </div>
-
-  {/* GRID DEVELOPER */}
-  <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
-
-    {/* CARD */}
-    <div className="rounded-2xl border border-slate-200 bg-white p-6 text-center shadow-sm">
-      <img
-        src="\src\assets\600 x 800 copy.jpg"
-        alt="Nur Ilhamsyah"
-        className="mx-auto h-24 w-24 rounded-full object-cover border-4 border-slate-100"
-      />
-
-      <h4 className="mt-4 text-base font-semibold text-slate-800">
-        Nur Ilhamsyah B
-      </h4>
-
-      <p className="mt-1 text-sm text-slate-500">
-        
-      </p>
-
-      <a
-        href="mailto:nurilhamsyahb895@gmail.com"
-        className="mt-auto pt-4 text-sm text-blue-600 hover:underline break-all"
-      >
-        nurilhamsyahb895@gmail.com
-      </a>
-    </div>
-
-    {/* CARD */}
-    <div className="rounded-2xl border border-slate-200 bg-white p-6 text-center shadow-sm">
-      <img
-        src="\src\assets\FotoOji.jpeg"
-        alt="Ahmad Fawsi Karim"
-        className="mx-auto h-24 w-24 rounded-full object-cover border-4 border-slate-100"
-      />
-
-      <h4 className="mt-4 text-base font-semibold text-slate-800">
-        Ahmad Fawsi Karim
-      </h4>
-
-      <p className="mt-1 text-sm text-slate-500">
-        
-      </p>
-
-      <a
-        href="mailto:ahmadfawsi@gmail.com"
-        className="mt-3 block text-sm text-blue-600 hover:underline"
-      >
-        ahmadfawsi@gmail.com
-      </a>
-    </div>
-
-    {/* CARD */}
-    <div className="rounded-2xl border border-slate-200 bg-white p-6 text-center shadow-sm">
-      <img
-        src="/avatar3.jpg"
-        alt="Ahmad Jalil Dzkay"
-        className="mx-auto h-24 w-24 rounded-full object-cover border-4 border-slate-100"
-      />
-
-      <h4 className="mt-4 text-base font-semibold text-slate-800">
-        Ahmad Jalil Dzkay
-      </h4>
-
-      <p className="mt-1 text-sm text-slate-500">
-        
-      </p>
-
-      <a
-        href="mailto:ahmadjalil@gmail.com"
-        className="mt-3 block text-sm text-blue-600 hover:underline"
-      >
-        ahmadjalil@gmail.com
-      </a>
-    </div>
-  </div>
-
-  {/* SOCIAL MEDIA */}
-  <div className="mt-6 rounded-2xl border border-slate-200 bg-white p-5">
-    <p className="text-sm font-semibold text-slate-900">
-      Sosial Media
-    </p>
-
-    <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
-
-      {/* GitHub */}
-      <a
-        href="https://github.com/username"
-        target="_blank"
-        rel="noopener noreferrer"
-        className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-100 px-5 py-3 text-sm font-medium text-slate-700 hover:bg-slate-200 transition"
-      >
-        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-github" viewBox="0 0 16 16">
-  <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8"/>
-</svg>
-        GitHub
-      </a>
-
-      
-    </div>
-  </div>
-
-  {/* FOOTER */}
-  <div className="mt-6 rounded-2xl bg-slate-900 px-4 py-3 text-center">
-    <p className="text-xs tracking-wide text-slate-300">
-      Copyright © 2026 • All Rights Reserved
-    </p>
-  </div>
-
-</div>
+                
 
                 
               </div>
@@ -2729,7 +2739,7 @@ console.log(result?.score);
                 </p>
               </div>
 
-              <div className="max-h-[630px] overflow-y-auto pr-2">
+              <div className="max-h-[300px] overflow-y-auto pr-2">
                 <div className="space-y-3">
                   {previewRules.map((rule) => (
                     <div
